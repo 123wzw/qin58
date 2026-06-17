@@ -1,0 +1,250 @@
+/**
+ * WebRTC 直播推流器 - 自定义样式
+ * 
+ * 配合 Tailwind CSS 使用，提供额外的动画和特效
+ */
+
+/* 自定义滚动条 */
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: #1f2937;
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #4b5563;
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #6b7280;
+}
+
+/* 脉冲动画 - 录制指示灯 */
+@keyframes pulse-ring {
+    0% {
+        transform: scale(0.95);
+        box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7);
+    }
+    70% {
+        transform: scale(1);
+        box-shadow: 0 0 0 10px rgba(239, 68, 68, 0);
+    }
+    100% {
+        transform: scale(0.95);
+        box-shadow: 0 0 0 0 rgba(239, 68, 68, 0);
+    }
+}
+
+.recording-pulse {
+    animation: pulse-ring 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+/* 视频容器阴影效果 */
+.video-container {
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+}
+
+/* 按钮点击效果 */
+.btn-press:active {
+    transform: scale(0.98);
+}
+
+/* 音频波形动画 */
+@keyframes audio-wave {
+    0%, 100% {
+        height: 4px;
+    }
+    50% {
+        height: 20px;
+    }
+}
+
+.audio-bar {
+    animation: audio-wave 0.5s ease-in-out infinite;
+}
+
+.audio-bar:nth-child(1) { animation-delay: 0s; }
+.audio-bar:nth-child(2) { animation-delay: 0.1s; }
+.audio-bar:nth-child(3) { animation-delay: 0.2s; }
+.audio-bar:nth-child(4) { animation-delay: 0.3s; }
+.audio-bar:nth-child(5) { animation-delay: 0.4s; }
+
+/* 状态指示器闪烁 */
+@keyframes blink {
+    0%, 100% {
+        opacity: 1;
+    }
+    50% {
+        opacity: 0.5;
+    }
+}
+
+.status-blink {
+    animation: blink 1s ease-in-out infinite;
+}
+
+/* 卡片悬停效果 */
+.card-hover {
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.card-hover:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3), 0 10px 10px -5px rgba(0, 0, 0, 0.2);
+}
+
+/* 渐变文字效果 */
+.gradient-text {
+    background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 50%, #ec4899 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+/* 加载动画 */
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.loading-spin {
+    animation: spin 1s linear infinite;
+}
+
+/* 平滑过渡 */
+* {
+    transition-property: background-color, border-color, color, fill, stroke, opacity, box-shadow, transform;
+    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    transition-duration: 150ms;
+}
+
+/* 选择框样式优化 */
+select {
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%239ca3af'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.75rem center;
+    background-size: 1rem 1rem;
+    padding-right: 2.5rem;
+}
+
+/* 输入框焦点效果 */
+input:focus, select:focus {
+    outline: none;
+    ring: 2px;
+    ring-color: #3b82f6;
+}
+
+/* 禁用状态样式 */
+button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* 日志容器样式 */
+.log-container {
+    font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+}
+
+.log-container p {
+    margin-bottom: 2px;
+    line-height: 1.4;
+}
+
+/* 统计数字闪烁效果（当数值变化时） */
+@keyframes value-change {
+    0% {
+        color: #fbbf24;
+    }
+    100% {
+        color: inherit;
+    }
+}
+
+.value-changed {
+    animation: value-change 0.3s ease-out;
+}
+
+/* 视频镜像效果（可选，用于摄像头预览） */
+.video-mirror {
+    transform: scaleX(-1);
+}
+
+/* 连接状态指示器 */
+.status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+    margin-right: 6px;
+}
+
+.status-dot.connected {
+    background-color: #22c55e;
+    box-shadow: 0 0 8px #22c55e;
+}
+
+.status-dot.disconnected {
+    background-color: #ef4444;
+    box-shadow: 0 0 8px #ef4444;
+}
+
+.status-dot.connecting {
+    background-color: #eab308;
+    box-shadow: 0 0 8px #eab308;
+    animation: blink 1s ease-in-out infinite;
+}
+
+/* 响应式调整 */
+@media (max-width: 1024px) {
+    .video-preview-container {
+        aspect-ratio: 16/9;
+    }
+}
+
+@media (max-width: 640px) {
+    .stats-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    
+    .control-buttons {
+        flex-direction: column;
+    }
+    
+    .control-buttons button {
+        width: 100%;
+    }
+}
+
+/* 暗色模式优化 */
+@media (prefers-color-scheme: dark) {
+    ::-webkit-scrollbar-track {
+        background: #111827;
+    }
+    
+    ::-webkit-scrollbar-thumb {
+        background: #374151;
+    }
+}
+
+/* 无抖动的固定宽度字体 */
+.tabular-nums {
+    font-variant-numeric: tabular-nums;
+}
+
+/* 音量表渐变背景 */
+.volume-meter-bg {
+    background: linear-gradient(90deg, 
+        #22c55e 0%, 
+        #22c55e 60%, 
+        #eab308 60%, 
+        #eab308 80%, 
+        #ef4444 80%, 
+        #ef4444 100%);
+}

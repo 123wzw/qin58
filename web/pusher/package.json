@@ -1,0 +1,44 @@
+{
+    "name": "webrtc-pusher",
+    "version": "1.0.0",
+    "description": "WebRTC 直播推流器 - 基于 WHIP 协议的浏览器端推流客户端",
+    "main": "pusher.html",
+    "scripts": {
+        "start": "http-server -p 8081 -c-1 -o pusher.html",
+        "dev": "http-server -p 8081 -c-1",
+        "serve": "npx serve -l 8081",
+        "https": "npx http-server -p 8444 -S -C cert.pem -K key.pem -c-1"
+    },
+    "keywords": [
+        "webrtc",
+        "whip",
+        "live-streaming",
+        "pusher",
+        "video-streaming",
+        "h264",
+        "webcodecs"
+    ],
+    "author": "Live Platform Team",
+    "license": "MIT",
+    "devDependencies": {
+        "http-server": "^14.1.1"
+    },
+    "engines": {
+        "node": ">=14.0.0"
+    },
+    "browserslist": [
+        "last 2 Chrome versions",
+        "last 2 Firefox versions",
+        "last 2 Edge versions",
+        "last 2 Safari versions"
+    ],
+    "dependencies": {},
+    "repository": {
+        "type": "git",
+        "url": ""
+    },
+    "homepage": "",
+    "bugs": {
+        "url": ""
+    }
+}

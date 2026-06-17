@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="高性能HLS/DASH/FLV多协议视频播放器">
+    <title>视频播放器 - HLS/DASH/FLV</title>
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- 播放器库 -->
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"></script>
+    <script src="https://cdn.dashjs.org/latest/dash.all.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/flv.js@1.6.2/dist/flv.min.js"></script>
+    
+    <!-- 自定义样式 -->
+    <link rel="stylesheet" href="css/style.css">
+    
+    <script>
+        function getPlayerMode() {
+            const params = new URLSearchParams(window.location.search);
+            const mode = params.get('mode');
+            const path = window.location.pathname;
+            if (mode === 'replay' || path.includes('replay')) {
+                return 'replay';
+            }
+            return 'live';
+        }
+        
+        const playerMode = getPlayerMode();
+        if (playerMode === 'replay') {
+            document.write('<link rel="stylesheet" href="css/replay.css">');
+        }
+    </script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#165DFF',
+                        success: '#00B42A',
+                        warning: '#FF7D00',
+                        danger: '#F53F3F',
+                        dark: {
+                            900: '#0D1117',
+                            800: '#161B22',
+                            700: '#21262D',
+                            600: '#30363D'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['"Noto Sans SC"', 'system-ui', '-apple-system', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'Consolas', 'monospace']
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'slide-up': 'slideUp 0.3s ease-out',
+                        'fade-in': 'fadeIn 0.5s ease-out'
+                    },
+                    keyframes: {
+                        slideUp: {
+                            '0%': { transform: 'translateY(100%)', opacity: '0' },
+                            '100%': { transform: 'translateY(0)', opacity: '1' }
+                        },
+                        fadeIn: {
+                            '0%': { opacity: '0' },
+                            '100%': { opacity: '1' }
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-dark-900 text-white min-h-screen" data-type="live" data-recording-id="">
+    <!-- 主容器 -->
+    <div class="container mx-auto px-4 py-6 max-w-7xl">
+        <!-- 头部 -->
+        <header class="mb-6 animate-fade-in">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 bg-gradient-to-br from-primary to-cyan-500 rounded-xl flex items-center justify-center">
+                        <svg class="w-6 h-6 text-white" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M8 5v14l11-7z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-xl font-bold bg-gradient-to-r from-primary to-cyan-400 bg-clip-text text-transparent">
+                            流媒体播放器
+                        </h1>
+                        <p class="text-xs text-gray-400">HLS / DASH / FLV / LL-HLS</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-4">
+                    <div class="flex items-center gap-2 text-sm">
+                        <span class="w-2 h-2 bg-success rounded-full animate-pulse"></span>
+                        <span class="text-gray-400">在线人数:</span>
+                        <span id="viewerCount" class="font-mono text-success font-semibold">--</span>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- 主要内容区域 -->
+        <div class="flex flex-col lg:flex-row gap-6">
+            <!-- 播放器区域 -->
+            <div class="flex-1">
+                <!-- 视频容器 -->
+                <div id="videoContainer" class="relative bg-black rounded-2xl overflow-hidden aspect-video shadow-2xl animate-fade-in group">
+                    <!-- 视频元素 -->
+                    <video 
+                        id="videoPlayer" 
+                        class="w-full h-full object-contain"
+                        playsinline
+                        crossorigin="anonymous"
+                    ></video>
+                    
+                    <!-- 加载动画 -->
+                    <div id="loadingOverlay" class="absolute inset-0 flex items-center justify-center bg-black/60 z-10 hidden">
+                        <div class="text-center">
+                            <div class="w-16 h-16 border-4 border-primary/30 border-t-primary rounded-full animate-spin mb-4"></div>
+                            <p id="loadingText" class="text-gray-300 text-sm">正在加载视频...</p>
+                        </div>
+                    </div>
+                    
+                    <!-- 大播放按钮 -->
+                    <div id="bigPlayBtn" class="absolute inset-0 flex items-center justify-center z-20 cursor-pointer">
+                        <div class="w-20 h-20 bg-primary/90 hover:bg-primary rounded-full flex items-center justify-center transition-all duration-300 hover:scale-110 shadow-lg shadow-primary/30">
+                            <svg class="w-10 h-10 text-white ml-1" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M8 5v14l11-7z"/>
+                            </svg>
+                        </div>
+                    </div>
+                    
+                    <!-- 缓冲进度条 -->
+                    <div id="bufferIndicator" class="absolute top-0 left-0 right-0 h-1 bg-dark-700/50 overflow-hidden hidden">
+                        <div id="bufferProgress" class="h-full bg-primary/60 transition-all duration-200" style="width: 0%"></div>
+                    </div>
+                    
+                    <!-- 顶部信息栏 -->
+                    <div id="topBar" class="absolute top-0 left-0 right-0 p-4 bg-gradient-to-b from-black/80 to-transparent transition-opacity duration-300 opacity-0 group-hover:opacity-100">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-3">
+                                <span id="streamTitle" class="font-semibold text-white">直播流</span>
+                                <span id="liveBadge" class="px-2 py-0.5 bg-danger rounded text-xs font-bold flex items-center gap-1">
+                                    <span class="w-1.5 h-1.5 bg-white rounded-full animate-pulse"></span>
+                                    LIVE
+                                </span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span id="protocolBadge" class="px-2 py-0.5 bg-dark-600 rounded text-xs font-mono">--</span>
+                                <span id="qualityBadge" class="px-2 py-0.5 bg-primary rounded text-xs font-mono">--</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 控制条 -->
+                    <div id="controls" class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/90 via-black/70 to-transparent pt-12 pb-4 px-4 transition-opacity duration-300 opacity-0 group-hover:opacity-100">
+                        <!-- 进度条 -->
+                        <div class="relative h-1 bg-gray-600 rounded-full mb-4 cursor-pointer group/progress" id="progressContainer">
+                            <div id="bufferBar" class="absolute top-0 left-0 h-full bg-gray-500 rounded-full" style="width: 0%"></div>
+                            <div id="progressBar" class="absolute top-0 left-0 h-full bg-primary rounded-full" style="width: 0%">
+                                <div class="absolute right-0 top-1/2 -translate-y-1/2 w-3 h-3 bg-white rounded-full shadow-lg scale-0 group-hover/progress:scale-100 transition-transform"></div>
+                            </div>
+                            <div id="progressTooltip" class="absolute -top-8 bg-dark-800 px-2 py-1 rounded text-xs font-mono opacity-0 pointer-events-none transition-opacity">00:00</div>
+                        </div>
+                        
+                        <!-- 控制按钮 -->
+                        <div class="flex items-center justify-between gap-4">
+                            <div class="flex items-center gap-3">
+                                <!-- 播放/暂停 -->
+                                <button id="playPauseBtn" class="w-10 h-10 flex items-center justify-center rounded-full hover:bg-white/10 transition-all active:scale-95">
+                                    <svg id="playIcon" class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+                                        <path d="M8 5v14l11-7z"/>
+                                    </svg>
+                                    <svg id="pauseIcon" class="w-6 h-6 hidden" fill="currentColor" viewBox="0 0 24 24">
+                                        <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
+                                    </svg>
+                                </button>
+                                
+                                <!-- 音量控制 -->
+                                <div class="flex items-center gap-2 group/volume">
+                                    <button id="muteBtn" class="w-8 h-8 flex items-center justify-center rounded-full hover:bg-white/10 transition-all">
+                                        <svg id="volumeIcon" class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                                            <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>
+                                        </svg>
+                                        <svg id="muteIcon" class="w-5 h-5 hidden" fill="currentColor" viewBox="0 0 24 24">
+                                            <path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/>
+                                        </svg>
+                                    </button>
+                                    <input 
+                                        id="volumeSlider" 
+                                        type="range" 
+                                        min="0" 
+                                        max="100" 
+                                        value="100" 
+                                        class="w-0 group-hover/volume:w-20 transition-all duration-300 h-1 bg-gray-600 rounded-lg appearance-none cursor-pointer accent-primary"
+                                    >
+                                </div>
+                                
+                                <!-- 时间显示 -->
+                                <span id="timeDisplay" class="text-sm font-mono text-gray-300">00:00 / 00:00</span>
+                            </div>
+                            
+                            <div class="flex items-center gap-2">
+                                <!-- 协议选择 -->
+                                <div class="relative" id="protocolContainer">
+                                    <button id="protocolBtn" class="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-dark-700/80 hover:bg-dark-600 transition-all text-sm">
+                                        <span id="currentProtocol">HLS</span>
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                                        </svg>
+                                    </button>
+                                    <div id="protocolMenu" class="absolute bottom-full right-0 mb-2 bg-dark-800 rounded-lg shadow-xl border border-dark-600 overflow-hidden hidden min-w-[120px]">
+                                        <button class="protocol-option w-full px-4 py-2 text-left hover:bg-dark-700 transition-colors text-sm" data-protocol="hls">HLS</button>
+                                        <button class="protocol-option w-full px-4 py-2 text-left hover:bg-dark-700 transition-colors text-sm" data-protocol="dash">DASH</button>
+                                        <button class="protocol-option w-full px-4 py-2 text-left hover:bg-dark-700 transition-colors text-sm" data-protocol="flv">FLV</button>
+                                    </div>
+                                </div>
+                                
+                                <!-- 质量选择 -->
+                                <div class="relative" id="qualityContainer">
+                                    <button id="qualityBtn" class="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-dark-700/80 hover:bg-dark-600 transition-all text-sm">
+                                        <span id="currentQuality">自动</span>
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                                        </svg>
+                                    </button>
+                                    <div id="qualityMenu" class="absolute bottom-full right-0 mb-2 bg-dark-800 rounded-lg shadow-xl border border-dark-600 overflow-hidden hidden min-w-[140px]">
+                                        <button class="quality-option w-full px-4 py-2 text-left hover:bg-dark-700 transition-colors text-sm" data-level="-1">
+                                            <span class="flex items-center justify-between">
+                                                自动
+                                                <svg class="w-4 h-4 text-primary" fill="currentColor" viewBox="0 0 24 24">
+                                                    <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+                                                </svg>
+                                            </span>
+                                        </button>
+                                        <button class="quality-option w-full px-4 py-2 text-left hover:bg-dark-700 transition-colors text-sm" data-level="0">1080p</button>
+                                        <button class="quality-option w-full px-4 py-2 text-left hover:bg-dark-700 transition-colors text-sm" data-level="1">720p</button>
+                                        <button class="quality-option w-full px-4 py-2 text-left hover:bg-dark-700 transition-colors text-sm" data-level="2">480p</button>
+                                        <button class="quality-option w-full px-4 py-2 text-left hover:bg-dark-700 transition-colors text-sm" data-level="3">360p</button>
+                                    </div>
+                                </div>
+                                
+                                <!-- 低延迟开关 -->
+                                <button id="lowLatencyBtn" class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-dark-700/80 hover:bg-dark-600 transition-all text-sm" title="低延迟模式">
+                                    <div id="lowLatencyIndicator" class="w-2 h-2 rounded-full bg-gray-500"></div>
+                                    <span>LL</span>
+                                </button>
+                                
+                                <!-- 统计面板切换 -->
+                                <button id="statsToggleBtn" class="w-9 h-9 flex items-center justify-center rounded-lg bg-dark-700/80 hover:bg-dark-600 transition-all" title="显示统计信息">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+                                    </svg>
+                                </button>
+                                
+                                <!-- 全屏按钮 -->
+                                <button id="fullscreenBtn" class="w-9 h-9 flex items-center justify-center rounded-lg bg-dark-700/80 hover:bg-dark-600 transition-all" title="全屏">
+                                    <svg id="fullscreenEnterIcon" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/>
+                                    </svg>
+                                    <svg id="fullscreenExitIcon" class="w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 9V4.5M9 9H4.5M9 9L3.75 3.75M9 15v4.5M9 15H4.5M9 15l-5.25 5.25M15 9h4.5M15 9V4.5M15 9l5.25-5.25M15 15h4.5M15 15v4.5m0-4.5l5.25 5.25"/>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 统计面板 -->
+                <div id="statsPanel" class="mt-4 bg-dark-800 rounded-xl p-5 border border-dark-600 hidden animate-slide-up">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-lg font-semibold flex items-center gap-2">
+                            <svg class="w-5 h-5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+                            </svg>
+                            播放统计
+                        </h3>
+                        <button id="closeStatsBtn" class="p-1 hover:bg-dark-600 rounded transition-colors">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                            </svg>
+                        </button>
+                    </div>
+                    
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                        <div class="bg-dark-700/50 rounded-lg p-4">
+                            <div class="text-xs text-gray-400 mb-1">当前码率</div>
+                            <div class="flex items-baseline gap-1">
+                                <span id="bitrateValue" class="text-xl font-bold font-mono text-primary">--</span>
+                                <span class="text-xs text-gray-400">Mbps</span>
+                            </div>
+                            <div class="mt-2 h-1 bg-dark-600 rounded-full overflow-hidden">
+                                <div id="bitrateBar" class="h-full bg-primary transition-all duration-500" style="width: 0%"></div>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-dark-700/50 rounded-lg p-4">
+                            <div class="text-xs text-gray-400 mb-1">估计带宽</div>
+                            <div class="flex items-baseline gap-1">
+                                <span id="bandwidthValue" class="text-xl font-bold font-mono text-success">--</span>
+                                <span class="text-xs text-gray-400">Mbps</span>
+                            </div>
+                            <div class="mt-2 h-1 bg-dark-600 rounded-full overflow-hidden">
+                                <div id="bandwidthBar" class="h-full bg-success transition-all duration-500" style="width: 0%"></div>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-dark-700/50 rounded-lg p-4">
+                            <div class="text-xs text-gray-400 mb-1">缓冲时长</div>
+                            <div class="flex items-baseline gap-1">
+                                <span id="bufferValue" class="text-xl font-bold font-mono">--</span>
+                                <span class="text-xs text-gray-400">s</span>
+                            </div>
+                            <div class="mt-2 h-1 bg-dark-600 rounded-full overflow-hidden">
+                                <div id="bufferBar" class="h-full bg-warning transition-all duration-500" style="width: 0%"></div>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-dark-700/50 rounded-lg p-4">
+                            <div class="text-xs text-gray-400 mb-1">延迟估计</div>
+                            <div class="flex items-baseline gap-1">
+                                <span id="latencyValue" class="text-xl font-bold font-mono text-danger">--</span>
+                                <span class="text-xs text-gray-400">s</span>
+                            </div>
+                            <div class="mt-2 h-1 bg-dark-600 rounded-full overflow-hidden">
+                                <div id="latencyBar" class="h-full bg-danger transition-all duration-500" style="width: 0%"></div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-4">
+                        <div class="bg-dark-700/50 rounded-lg p-4">
+                            <div class="text-xs text-gray-400 mb-1">分辨率</div>
+                            <div id="resolutionValue" class="text-lg font-bold font-mono">-- x --</div>
+                        </div>
+                        
+                        <div class="bg-dark-700/50 rounded-lg p-4">
+                            <div class="text-xs text-gray-400 mb-1">丢帧率</div>
+                            <div id="frameDropValue" class="text-lg font-bold font-mono">--%</div>
+                        </div>
+                        
+                        <div class="bg-dark-700/50 rounded-lg p-4">
+                            <div class="text-xs text-gray-400 mb-1">播放速度</div>
+                            <div id="speedValue" class="text-lg font-bold font-mono">1.0x</div>
+                        </div>
+                        
+                        <div class="bg-dark-700/50 rounded-lg p-4">
+                            <div class="text-xs text-gray-400 mb-1">播放状态</div>
+                            <div id="playerStateValue" class="text-lg font-bold">--</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 侧边栏 - 聊天室 -->
+            <div class="lg:w-80 bg-dark-800 rounded-2xl overflow-hidden border border-dark-600 flex flex-col animate-fade-in">
+                <!-- 聊天室头部 -->
+                <div class="p-4 border-b border-dark-600 bg-dark-700/50">
+                    <div class="flex items-center justify-between">
+                        <h3 class="font-semibold flex items-center gap-2">
+                            <svg class="w-5 h-5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
+                            </svg>
+                            聊天室
+                        </h3>
+                        <span class="text-xs text-gray-400 flex items-center gap-1">
+                            <span class="w-2 h-2 bg-success rounded-full"></span>
+                            <span id="chatOnlineCount">0</span> 在线
+                        </span>
+                    </div>
+                </div>
+                
+                <!-- 聊天消息列表 -->
+                <div id="chatMessages" class="flex-1 overflow-y-auto p-4 space-y-3 min-h-[300px] max-h-[500px]">
+                    <div class="text-center text-gray-500 text-sm py-8">
+                        <svg class="w-12 h-12 mx-auto mb-2 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
+                        </svg>
+                        欢迎来到直播间
+                    </div>
+                </div>
+                
+                <!-- 聊天输入框 -->
+                <div class="p-4 border-t border-dark-600 bg-dark-700/30">
+                    <form id="chatForm" class="flex gap-2">
+                        <input 
+                            id="chatInput" 
+                            type="text" 
+                            placeholder="发送消息..." 
+                            class="flex-1 bg-dark-700 border border-dark-600 rounded-lg px-4 py-2 text-sm focus:outline-none focus:border-primary transition-colors"
+                            maxlength="200"
+                        >
+                        <button 
+                            type="submit" 
+                            class="px-4 py-2 bg-primary hover:bg-primary/90 rounded-lg text-sm font-medium transition-colors flex items-center gap-1"
+                        >
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/>
+                            </svg>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 流地址输入区域 -->
+        <div class="mt-6 bg-dark-800 rounded-xl p-5 border border-dark-600 animate-slide-up">
+            <h3 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                <svg class="w-5 h-5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/>
+                </svg>
+                视频源配置
+            </h3>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="md:col-span-2">
+                    <label class="block text-sm text-gray-400 mb-2">流地址</label>
+                    <input 
+                        id="streamUrl" 
+                        type="text" 
+                        placeholder="输入流地址 (m3u8, mpd, flv)"
+                        class="w-full bg-dark-700 border border-dark-600 rounded-lg px-4 py-2.5 focus:outline-none focus:border-primary transition-colors font-mono text-sm"
+                        value="/hls/stream.m3u8"
+                    >
+                </div>
+                <div>
+                    <label class="block text-sm text-gray-400 mb-2">流ID</label>
+                    <input 
+                        id="streamId" 
+                        type="text" 
+                        placeholder="stream1"
+                        class="w-full bg-dark-700 border border-dark-600 rounded-lg px-4 py-2.5 focus:outline-none focus:border-primary transition-colors font-mono text-sm"
+                        value="stream1"
+                    >
+                </div>
+            </div>
+            <div class="flex gap-3 mt-4">
+                <button id="loadBtn" class="px-6 py-2.5 bg-primary hover:bg-primary/90 rounded-lg font-medium transition-colors flex items-center gap-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+                    </svg>
+                    加载视频
+                </button>
+                <button id="reconnectBtn" class="px-6 py-2.5 bg-dark-700 hover:bg-dark-600 border border-dark-600 rounded-lg font-medium transition-colors flex items-center gap-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                    </svg>
+                    重新连接
+                </button>
+            </div>
+        </div>
+        
+        <!-- 页脚 -->
+        <footer class="mt-8 text-center text-gray-500 text-sm pb-6">
+            <p>支持 HLS / DASH / FLV / LL-HLS 多协议流媒体播放器</p>
+            <p class="mt-1 text-xs">基于 hls.js, dash.js, flv.js 构建</p>
+        </footer>
+    </div>
+    
+    <!-- 播放器核心脚本 -->
+    <script src="js/player.js"></script>
+    
+    <!-- 回放播放器脚本（回放模式时加载） -->
+    <script>
+        if (playerMode === 'replay') {
+            document.body.dataset.type = 'replay';
+            const params = new URLSearchParams(window.location.search);
+            document.body.dataset.recordingId = params.get('id') || '';
+            
+            const replayScript = document.createElement('script');
+            replayScript.src = 'js/replay.js';
+            document.head.appendChild(replayScript);
+        }
+    </script>
+    
+    <!-- 页面初始化 -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            if (playerMode === 'replay') {
+                const params = new URLSearchParams(window.location.search);
+                const recordingId = params.get('id') || '';
+                
+                const initReplay = () => {
+                    if (window.ReplayPlayer) {
+                        const player = new ReplayPlayer({
+                            videoElement: 'videoPlayer',
+                            container: 'videoContainer',
+                            streamId: 'replay_' + (recordingId || 'demo'),
+                            autoPlay: false,
+                            lowLatency: false,
+                            abrEnabled: true,
+                            recordingId: recordingId
+                        });
+                        window.player = player;
+                        window.replayPlayer = player;
+                    } else {
+                        setTimeout(initReplay, 100);
+                    }
+                };
+                initReplay();
+            } else {
+                const player = new VideoPlayer({
+                    videoElement: 'videoPlayer',
+                    container: 'videoContainer',
+                    streamId: 'stream1',
+                    autoPlay: false,
+                    lowLatency: true,
+                    abrEnabled: true
+                });
+                
+                window.player = player;
+            }
+        });
+    </script>
+</body>
+</html>

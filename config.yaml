@@ -1,0 +1,154 @@
+server:
+  http_port: 8080
+  https_port: 8443
+  host: "0.0.0.0"
+
+database:
+  host: "localhost"
+  port: 5432
+  user: "postgres"
+  password: "postgres"
+  dbname: "live_platform"
+  sslmode: "disable"
+  max_open_conns: 100
+  max_idle_conns: 10
+
+webrtc:
+  ice_servers:
+    - urls:
+      - "stun:stun.l.google.com:19302"
+  whip_endpoint: "/api/whip"
+  max_room_size: 10
+  idle_timeout: 300
+  turn_server:
+    enabled: true
+    host: "localhost"
+    port: 3478
+    realm: "live-platform"
+    username: "admin"
+    password: "admin123"
+    tcp_port: 3479
+  max_packet_size: 65536
+
+transcode:
+  ffmpeg_path: "ffmpeg"
+  ffprobe_path: "ffprobe"
+  profiles:
+    - name: "1080p"
+      width: 1920
+      height: 1080
+      video_bitrate: "4000k"
+      audio_bitrate: "128k"
+      fps: 30
+      preset: "fast"
+    - name: "720p"
+      width: 1280
+      height: 720
+      video_bitrate: "2000k"
+      audio_bitrate: "96k"
+      fps: 30
+      preset: "fast"
+    - name: "480p"
+      width: 854
+      height: 480
+      video_bitrate: "800k"
+      audio_bitrate: "64k"
+      fps: 25
+      preset: "fast"
+
+hls:
+  enabled: true
+  segment_duration: 2.0
+  playlist_size: 6
+  ll_hls:
+    enabled: true
+    part_duration: 0.2
+    preload_hint: true
+  output_dir: "./data/hls"
+
+dash:
+  enabled: true
+  segment_duration: 2.0
+  min_buffer_time: 2.0
+  output_dir: "./data/dash"
+
+flv:
+  enabled: true
+  gop_cache: true
+
+recording:
+  enabled: true
+  output_dir: "./data/recordings"
+  minio:
+    endpoint: "localhost:9000"
+    access_key: "minioadmin"
+    secret_key: "minioadmin"
+    bucket: "recordings"
+    use_ssl: false
+  auto_delete_local: true
+  retention_days: 30
+
+storage:
+  data_dir: "./data"
+  temp_dir: "./data/tmp"
+
+ai:
+  enabled: true
+  auto_process_on_recording_end: true
+  max_concurrent_tasks: 2
+  task_queue_size: 100
+  sse_keepalive_interval: 15
+  temp_dir: "./data/ai/tmp"
+
+  chapter_detection:
+    enabled: true
+    ffmpeg_path: "ffmpeg"
+    ffprobe_path: "ffprobe"
+    frame_interval: 1.0
+    similarity_threshold: 0.65
+    min_chapter_interval: 15
+    extract_slide_images: true
+    slide_image_dir: "./data/ai/slides"
+    thumbnail_dir: "./data/ai/thumbnails"
+
+  transcription:
+    enabled: true
+    whisper_api_url: "http://localhost:9000/v1/audio/transcriptions"
+    whisper_api_key: ""
+    whisper_model: "whisper-1"
+    language: "zh"
+    extract_audio: true
+    audio_sample_rate: 16000
+    chunk_duration: 30
+
+  summarization:
+    enabled: true
+    llm_api_url: "http://localhost:9000/v1/chat/completions"
+    llm_api_key: ""
+    llm_model: "gpt-4o-mini"
+    max_tokens: 2000
+    temperature: 0.7
+    language: "zh"
+    prompt_template: |
+      你是一名专业的课程内容编辑。请根据以下直播字幕内容，生成：
+      1. 一个简洁的内容摘要（150-200字）
+      2. 5-8个关键知识点，每个知识点包含标题、详细说明和对应的时间戳范围
+      3. 按时间顺序组织，确保时间戳准确对应
+
+      字幕内容：
+      {{subtitles}}
+
+      请严格按照以下JSON格式输出（不要包含其他内容）：
+      {
+        "summary": "摘要内容",
+        "key_points": [
+          {"title": "知识点标题", "description": "详细说明", "start_time": 120, "end_time": 180}
+        ]
+      }
+
+logging:
+  level: "info"
+  file: "./logs/live-platform.log"
+  max_size: 100
+  max_backups: 10
+  max_age: 30

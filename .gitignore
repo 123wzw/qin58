@@ -1,0 +1,41 @@
+# 二进制
+bin/
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+live-server
+
+# 测试
+*.test
+*.out
+
+# 配置
+.env
+config.local.yaml
+
+# 数据
+data/
+!data/.gitkeep
+logs/
+!logs/.gitkeep
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# 系统
+.DS_Store
+Thumbs.db
+
+# Docker
+docker-compose.override.yml
+
+# 临时文件
+*.tmp
+*.temp
+*.log

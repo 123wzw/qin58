@@ -1,0 +1,487 @@
+/**
+ * 视频播放器自定义样式
+ * 配合 Tailwind CSS 使用
+ */
+
+/* 导入字体 */
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+/* 基础重置 */
+* {
+    box-sizing: border-box;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    font-family: 'Noto Sans SC', system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+/* 等宽字体 */
+.font-mono {
+    font-family: 'JetBrains Mono', Consolas, monospace;
+}
+
+/* 自定义滚动条 */
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: #21262D;
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #30363D;
+    border-radius: 4px;
+    transition: background 0.2s;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #484F58;
+}
+
+/* 聊天区域滚动条 */
+#chatMessages::-webkit-scrollbar {
+    width: 6px;
+}
+
+#chatMessages::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+#chatMessages::-webkit-scrollbar-thumb {
+    background: #30363D;
+    border-radius: 3px;
+}
+
+/* 范围滑块自定义样式 */
+input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    background: transparent;
+    cursor: pointer;
+}
+
+input[type="range"]::-webkit-slider-track {
+    height: 4px;
+    background: #30363D;
+    border-radius: 2px;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 12px;
+    height: 12px;
+    background: #165DFF;
+    border-radius: 50%;
+    margin-top: -4px;
+    box-shadow: 0 0 0 2px rgba(22, 93, 255, 0.3);
+    transition: transform 0.15s, box-shadow 0.15s;
+}
+
+input[type="range"]::-webkit-slider-thumb:hover {
+    transform: scale(1.2);
+    box-shadow: 0 0 0 4px rgba(22, 93, 255, 0.4);
+}
+
+input[type="range"]::-moz-range-track {
+    height: 4px;
+    background: #30363D;
+    border-radius: 2px;
+}
+
+input[type="range"]::-moz-range-thumb {
+    width: 12px;
+    height: 12px;
+    background: #165DFF;
+    border-radius: 50%;
+    border: none;
+    box-shadow: 0 0 0 2px rgba(22, 93, 255, 0.3);
+    transition: transform 0.15s, box-shadow 0.15s;
+}
+
+input[type="range"]::-moz-range-thumb:hover {
+    transform: scale(1.2);
+    box-shadow: 0 0 0 4px rgba(22, 93, 255, 0.4);
+}
+
+/* 视频元素样式 */
+video {
+    background: #000;
+    outline: none;
+}
+
+video::-webkit-media-controls {
+    display: none !important;
+}
+
+video::-webkit-media-controls-enclosure {
+    display: none !important;
+}
+
+/* 控制条自动隐藏 */
+#videoContainer:not(:hover) #controls,
+#videoContainer:not(:hover) #topBar {
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* 按钮焦点样式 */
+button:focus-visible,
+input:focus-visible {
+    outline: 2px solid #165DFF;
+    outline-offset: 2px;
+}
+
+/* 下拉菜单动画 */
+#protocolMenu,
+#qualityMenu {
+    transform-origin: bottom right;
+    animation: menuIn 0.15s ease-out;
+}
+
+@keyframes menuIn {
+    from {
+        opacity: 0;
+        transform: scale(0.95) translateY(4px);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
+}
+
+/* 统计数值颜色过渡 */
+#bitrateValue,
+#bandwidthValue,
+#bufferValue,
+#latencyValue {
+    transition: color 0.3s ease;
+}
+
+/* 缓冲指示器脉冲动画 */
+#bufferIndicator {
+    animation: bufferPulse 2s ease-in-out infinite;
+}
+
+@keyframes bufferPulse {
+    0%, 100% {
+        opacity: 0.8;
+    }
+    50% {
+        opacity: 1;
+    }
+}
+
+/* 加载动画 */
+.animate-spin {
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    from {
+        transform: rotate(0deg);
+    }
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* 直播徽章闪烁 */
+#liveBadge span {
+    animation: livePulse 1.5s ease-in-out infinite;
+}
+
+@keyframes livePulse {
+    0%, 100% {
+        opacity: 1;
+    }
+    50% {
+        opacity: 0.5;
+    }
+}
+
+/* 聊天消息气泡动画 */
+#chatMessages > div {
+    animation: messageIn 0.3s ease-out;
+}
+
+@keyframes messageIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* 进度条悬停效果 */
+#progressContainer:hover #progressBar {
+    height: 150%;
+    top: -25%;
+}
+
+#progressContainer:hover #bufferBar {
+    height: 150%;
+    top: -25%;
+}
+
+#progressContainer #progressBar,
+#progressContainer #bufferBar {
+    transition: height 0.15s ease, top 0.15s ease;
+}
+
+/* 玻璃拟态效果 */
+.glass {
+    background: rgba(22, 27, 34, 0.8);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+/* 渐变文字 */
+.gradient-text {
+    background: linear-gradient(135deg, #165DFF 0%, #00B42A 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+/* 发光效果 */
+.glow-primary {
+    box-shadow: 0 0 20px rgba(22, 93, 255, 0.4);
+}
+
+.glow-success {
+    box-shadow: 0 0 20px rgba(0, 180, 42, 0.4);
+}
+
+.glow-danger {
+    box-shadow: 0 0 20px rgba(245, 63, 63, 0.4);
+}
+
+/* 按钮悬停效果 */
+button {
+    transition: all 0.15s ease;
+}
+
+button:active:not(:disabled) {
+    transform: scale(0.95);
+}
+
+button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* 输入框样式 */
+input[type="text"] {
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+input[type="text"]:focus {
+    box-shadow: 0 0 0 3px rgba(22, 93, 255, 0.2);
+}
+
+/* 统计面板进度条动画 */
+#bitrateBar,
+#bandwidthBar,
+#bufferBar,
+#latencyBar {
+    transition: width 0.5s ease-out;
+}
+
+/* 工具提示 */
+[title] {
+    position: relative;
+}
+
+[title]:hover::after {
+    content: attr(title);
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #161B22;
+    color: #fff;
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 12px;
+    white-space: nowrap;
+    z-index: 100;
+    margin-bottom: 4px;
+    border: 1px solid #30363D;
+}
+
+/* 全屏模式优化 */
+:fullscreen #videoContainer,
+:-webkit-full-screen #videoContainer {
+    width: 100vw;
+    height: 100vh;
+    border-radius: 0;
+}
+
+:fullscreen video,
+:-webkit-full-screen video {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+/* 响应式调整 */
+@media (max-width: 1024px) {
+    #chatMessages {
+        min-height: 200px;
+        max-height: 300px;
+    }
+}
+
+@media (max-width: 768px) {
+    .container {
+        padding-left: 12px;
+        padding-right: 12px;
+    }
+    
+    #controls {
+        padding-bottom: 12px;
+    }
+    
+    #controls button {
+        width: 36px;
+        height: 36px;
+    }
+    
+    #controls button svg {
+        width: 20px;
+        height: 20px;
+    }
+    
+    .hide-mobile {
+        display: none !important;
+    }
+    
+    #chatMessages {
+        min-height: 150px;
+        max-height: 200px;
+    }
+}
+
+@media (max-width: 480px) {
+    header h1 {
+        font-size: 16px;
+    }
+    
+    #controls {
+        padding-left: 8px;
+        padding-right: 8px;
+    }
+    
+    #timeDisplay {
+        font-size: 11px;
+    }
+}
+
+/* 触摸设备优化 */
+@media (hover: none) and (pointer: coarse) {
+    #videoContainer #controls,
+    #videoContainer #topBar {
+        opacity: 1;
+    }
+    
+    #videoContainer.show-controls #controls,
+    #videoContainer.show-controls #topBar {
+        opacity: 1;
+    }
+    
+    #videoContainer.hide-controls #controls,
+    #videoContainer.hide-controls #topBar {
+        opacity: 0;
+        pointer-events: none;
+    }
+    
+    button {
+        min-height: 44px;
+        min-width: 44px;
+    }
+}
+
+/* 防止文本选择 */
+.no-select {
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+/* 数字动画 */
+@keyframes numberChange {
+    0% {
+        transform: translateY(-10px);
+        opacity: 0;
+    }
+    100% {
+        transform: translateY(0);
+        opacity: 1;
+    }
+}
+
+.number-animate {
+    animation: numberChange 0.3s ease-out;
+}
+
+/* 错误状态闪烁 */
+@keyframes errorBlink {
+    0%, 100% {
+        opacity: 1;
+    }
+    50% {
+        opacity: 0.5;
+    }
+}
+
+.error-blink {
+    animation: errorBlink 1s ease-in-out infinite;
+}
+
+/* 缓冲状态波纹效果 */
+.buffering-wave {
+    position: relative;
+    overflow: hidden;
+}
+
+.buffering-wave::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+    animation: wave 1.5s ease-in-out infinite;
+}
+
+@keyframes wave {
+    0% {
+        left: -100%;
+    }
+    100% {
+        left: 100%;
+    }
+}
+
+/* 打印样式 */
+@media print {
+    #videoContainer,
+    #chatMessages,
+    .no-print {
+        display: none !important;
+    }
+}
